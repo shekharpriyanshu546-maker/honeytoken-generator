@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honeytoken Control Panel</title>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔒</text></svg>">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="topbar">
+                <div class="brand">
+                    <i class="fas fa-shield-halved"></i>
+                Honeytoken Control Panel
+                <small>Threat Detection Console / Deception Monitoring Dashboard</small>
+            </div>
+
+            <div class="nav-links">
+                <a href="/create">+ Create Token</a>
+                <a href="/events">View Events</a>
+            </div>
+        </div>
+
+<div class="card-grid">
+            <div class="card">
+                <div class="card-title">Module</div>
+                <div class="card-value">HT-01</div>
+                <div class="card-subtext">Honeytoken monitoring node is online.</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Status</div>
+                <div class="card-value">ACTIVE</div>
+                <div class="card-subtext">Dashboard is ready for live token tracking.</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">Mode</div>
+                <div class="card-value">STEALTH</div>
+                <div class="card-subtext">Decoy assets and trigger logging enabled.</div>
+            </div>
+        </div>
+
+        <div class="section-title">Saved Tokens</div>
+
+        {% if tokens %}
+<div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Token Value</th>
+                        <th>Tracking URL</th>
+                        <th>Location</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                        <th>Created At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for token in tokens %}
+                    <tr>
+                        <td>{{ token.id }}</td>
+                        <td>{{ token.token_name }}</td>
+                        <td><span class="code-pill">{{ token.token_type }}</span></td>
+
+                        <td class="wrap-cell">
+                            <div class="wrap-text">{{ token.token_value }}</div>
+                        </td>
+
+                        <td class="wrap-cell">
+                            <a href="/track/{{ token.token_value }}" target="_blank" class="wrap-text track-link">
+                                /track/{{ token.token_value }}
+                            </a>
+                        </td>
+
+                        <td>{{ token.location }}</td>
+
+                        <td>
+                            {% if token.status == "active" %}
+                                <span class="badge badge-active">ACTIVE</span>
+                            {% else %}
+                                <span class="badge badge-inactive">INACTIVE</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <div class="action-group">
+                                <form action="/toggle/{{ token.id }}" method="POST" class="inline-form">
+                                    <button type="submit" class="action-btn">
+                                        {% if token.status == "active" %}
+                                            Deactivate
+                                        {% else %}
+                                            Activate
+                                        {% endif %}
+                                    </button>
+                                </form>
+
+                                <form action="/delete/{{ token.id }}" method="POST" class="inline-form">
+                                    <button type="submit" class="action-btn btn-danger" onclick="return confirm('Delete this token?')">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+
+                        <td class="date-time-cell">
+                            <div class="date-part">{{ token.created_at.split(' ')[0] }}</div>
+                            <div class="time-part">{{ token.created_at.split(' ')[1] }}</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            No honeytokens created yet. Launch your first decoy asset from the control panel.
+        </div>
+        {% endif %}
+
+        <div class="footer-note">
+            Console tip: create a token, place the tracking URL in a decoy asset, and monitor trigger events in real time.
+        </div>
+    </div>
+</body>
+</html>

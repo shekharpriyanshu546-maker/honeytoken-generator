@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Honeytoken</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎭</text></svg>">
+
+        <div class="topbar">
+            <i class="fas fa-plus-circle"></i>
+            <div class="brand">
+                Token Deployment Console
+                <small>Create decoy assets for intrusion detection and monitoring</small>
+            </div>
+            <div class="nav-links">
+                <a href="/">Dashboard</a>
+                <a href="/events">View Events</a>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 20px;">
+            <div class="card-title">Deployment Note</div>
+            <div class="card-subtext">
+                Generate a believable token, place it in a decoy location, and monitor unauthorized interaction through the event console.
+            </div>
+        </div>
+
+        <div class="form-container">
+            <form method="POST">
+            <label for="token_name">Token Name</label>
+            <input
+                type="text"
+                id="token_name"
+                name="token_name"
+                placeholder="e.g. facebook.com, admin_panel_key, payroll_login"
+                required
+            >
+
+            <label for="token_type">Token Type</label>
+            <select id="token_type" name="token_type" required>
+                <option value="">Select token type</option>
+                <option value="API Key">API Key</option>
+                <option value="Hidden URL">Hidden URL</option>
+                <option value="Cookie">Cookie</option>
+                <option value="Fake Credential">Fake Credential</option>
+            </select>
+
+           <label for="location">Location / Purpose</label>
+            <input
+                type="text"
+                id="location"
+                name="location"
+                placeholder="e.g. source code, login page, admin panel, JS file"
+            >
+
+            <button type="submit">Generate Token</button>
+        </form>
+
+        <div class="footer-note">
+            Stealth tip: use realistic names and believable placement to improve deception quality.
+        </div>
+    </div>
+</body>
+</html>
