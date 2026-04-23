@@ -1,10 +1,14 @@
-from flask import Flask, render_template, request, redirect, url_for, make_response
+from flask import Flask, render_template, request, redirect, url_for, make_response, g
 import sqlite3
 import secrets
 import csv
 from io import StringIO
 from datetime import datetime, timedelta
 from config import Config
+import os
+import threading
+import time
+from pyngrok import ngrok, conf, installer
 
 app = Flask(__name__)
 app.config.from_object(Config)
@@ -26,7 +30,7 @@ def home():
         "SELECT * FROM tokens ORDER BY created_at DESC"
     ).fetchall()
     conn.close()
-    return render_template("index.html", tokens=tokens)
+    return render_template("index.html", tokens=tokens, public_url=g.get('PUBLIC_URL', request.host_url.rstrip('/')))
 
 
 @app.route("/create", methods=["GET", "POST"])
@@ -64,6 +68,8 @@ def track_token(token_value):
         (token_value,)
     ).fetchone()
 
+    base_url = 'http://172.30.185.251:5000'
+    
     if token and token["status"] == "active":
         source_ip = request.headers.get("X-Forwarded-For", request.remote_addr)
         user_agent = request.headers.get("User-Agent", "Unknown")
@@ -81,17 +87,58 @@ def track_token(token_value):
         conn.close()
 
         return f"""
-        <h3>Honeytoken Triggered</h3>
-        <p>Token Name: {token['token_name']}</p>
-        <p>Token Type: {token['token_type']}</p>
-        <p>Source IP: {source_ip}</p>
-        <p>Action logged successfully.</p>
-        <p>Triggered At (IST): {ist_time}</p>
-        <a href="/">Back to Home</a>
+        <!DOCTYPE html>
+<html>
+<head>
+    <title>Token Triggered</title>
+    <link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap' rel='stylesheet'>
+    <style>
+        body {{ font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #1e1b4b, #2d1b69); color: white; padding: 2rem; min-height: 100vh; display: flex; align-items: center; justify-content: center; }}
+        .card {{ background: rgba(30,27,75,0.95); border-radius: 20px; padding: 3rem; max-width: 500px; width: 90vw; box-shadow: 0 20px 40px rgba(0,0,0,0.3); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.1); }}
+        h1 {{ color: #00d4aa; margin-bottom: 1rem; }}
+        .info {{ background: rgba(0,212,170,0.1); padding: 1rem; border-radius: 12px; margin: 1rem 0; }}
+        .token-url {{ background: #000; padding: 1rem; border-radius: 8px; font-family: monospace; word-break: break-all; margin: 1rem 0; }}
+        a {{ color: #6750a4; text-decoration: none; }}
+        @media (max-width: 600px) {{ .card {{ padding: 2rem 1.5rem; }} }}
+    </style>
+</head>
+<body>
+    <div class='card'>
+        <h1><i class='fas fa-exclamation-triangle'></i> Honeytoken Triggered!</h1>
+        <div class='info'>
+            <strong>Token:</strong> {token['token_name']} ({token['token_type']})<br>
+            <strong>IP:</strong> {source_ip}<br>
+            <strong>Agent:</strong> {user_agent[:100]}...<br>
+            <strong>Time (IST):</strong> {ist_time}
+        </div>
+        <div>
+            <strong>Share this tracking URL:</strong><br>
+            <div class='token-url'>{base_url}/track/{token_value}</div>
+            <button onclick='navigator.clipboard.writeText(`{base_url}/track/{token_value}`);this.textContent="Copied!"' style='padding:0.75rem 1.5rem;background:#6750a4;color:white;border:none;border-radius:8px;cursor:pointer;font-family:Inter;'>Copy URL</button>
+        </div>
+        <p style='margin-top:2rem'><a href='/'>← Back to Dashboard</a></p>
+    </div>
+</body>
+</html>
         """
 
     conn.close()
-    return "<h3>Invalid or inactive token</h3><a href='/'>Back to Home</a>", 404
+    return f"""
+    <!DOCTYPE html>
+<html>
+<head>
+    <title>Invalid Token</title>
+    <style>body {{background:#1e1b4b;color:white;padding:2rem;text-align:center;}} .card {{background:rgba(30,27,75,0.95);padding:2rem;border-radius:20px;max-width:400px;margin:2rem auto;}}</style>
+</head>
+<body>
+    <div class='card'>
+        <h1 style='color:#ef5350'>🚫 Invalid Token</h1>
+        <p>Token inactive or not found.</p>
+        <a href='/'>Back to Dashboard</a>
+    </div>
+</body>
+</html>
+    """, 404
 
 
 @app.route("/events")
@@ -222,6 +269,31 @@ def toggle_token(token_id):
     conn.close()
     return redirect(url_for("home"))
 
+
+def setup_ngrok():
+    try:
+        # Install ngrok if not present
+        installer.install_ngrok()
+        
+        # Kill any existing tunnels
+        ngrok.kill()
+        
+        # Create tunnel
+        tunnel = ngrok.connect(5000, bind_tls=True)
+        public_url = tunnel.public_url
+        
+        print(f"🌐 Public URL: {public_url}")
+        print(f"📱 Token URLs accessible from ANY device!")
+        
+        g.PUBLIC_URL = public_url
+        return public_url
+    except Exception as e:
+        print(f"⚠️ Ngrok error (continuing local): {e}")
+        g.PUBLIC_URL = None
+        return None
+
+with app.app_context():
+    setup_ngrok()
 
 if __name__ == "__main__":
     app.run(debug=True, host="0.0.0.0", port=5000)
